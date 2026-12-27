@@ -98,6 +98,9 @@
         display: none;
       }
       #hint {
+        text-shadow:
+          0 1px 6px #1a0630,
+          0 0 2px #1a0630;
         flex-basis: 100%;
         text-align: center;
         margin: 0 0 56px;
@@ -132,7 +135,7 @@
         display: flex;
         border: 1px solid #fffaf055;
         border-radius: 99px;
-        background: #0006;
+        background: #120622b8;
         overflow: hidden;
       }
       #ctl button {
@@ -367,6 +370,7 @@
           A = air.getContext("2d"),
           sky = $("sky"),
           S = sky.getContext("2d"),
+          SKY = S,
           fire = $("fire"),
           front = $("front"),
           F = fire.getContext("2d"),
@@ -408,10 +412,12 @@
           return (mixC[id] = "#" + p.join(""));
         }
         /* ---------- 粒子日历 ---------- */
-        const GOLD = "#ffcf6b",
-          RED = "#ff4a38",
-          CREAM = "#fff3dc",
-          PAPER = "#7d6a52";
+        const GOLD = "#ffd978",
+          CREAM = "#fff8ee",
+          PAPER = "#a06cc4";
+        const PINK = ["#ff6fd8", "#ff4fc4", "#ffb0ec", "#ffe0f8"],
+          CORAL = ["#ff9478", "#ffa98a"],
+          GLIT = ["#ff5a58", "#ff7a62", "#d92a3a", "#ffc09a"];
         function fit(x, t, font, max, size) {
           do x.font = font.replace("$", size);
           while (x.measureText(t).width > max && (size -= 2) > 14);
@@ -443,38 +449,44 @@
           }
           drift();
           paintNight();
+          paintParty();
         }
         // 每个颜色画一层，再采样成粒子
         function build() {
           const { w, h, x: ox, y: oy } = cal,
             old = dots,
             m = 90,
+            Z = 2,
             c = document.createElement("canvas");
-          c.width = w + 20;
-          c.height = h + m + 20;
+          c.width = (w + 20) * Z;
+          c.height = (h + m + 20) * Z;
           const x = c.getContext("2d", { willReadFrequently: true }),
             out = [];
           const layer = (col, step, size, keep, fixed, draw) => {
             x.setTransform(1, 0, 0, 1, 0, 0);
             x.clearRect(0, 0, c.width, c.height);
+            x.scale(Z, Z);
             x.translate(10, m);
             x.fillStyle = x.strokeStyle = "#fff";
             x.textBaseline = "middle";
             x.textAlign = "center";
             draw();
             const q = x.getImageData(0, 0, c.width, c.height).data;
-            for (let v = 0; v < c.height; v += step)
-              for (let u = 0; u < c.width; u += step) {
+            const J = step < 2 ? 0.22 : 0.6;
+            for (let v = 0; v < c.height / Z; v += step)
+              for (let u = 0; u < c.width / Z; u += step) {
                 if (
                   Math.random() > keep ||
-                  q[((v | 0) * c.width + (u | 0)) * 4 + 3] < 120
+                  q[(((v * Z) | 0) * c.width + ((u * Z) | 0)) * 4 + 3] < 130
                 )
                   continue;
                 out.push({
-                  hx: ox + u - 10 + R(0.5, -0.5) * step * 0.6,
-                  hy: oy + v - m + R(0.5, -0.5) * step * 0.6,
+                  hx: ox + u - 10 + R(0.5, -0.5) * step * J,
+                  hy: oy + v - m + R(0.5, -0.5) * step * J,
                   u: Math.min(1, Math.max(0, (u - 10) / w)),
-                  c: col,
+                  c: Array.isArray(col)
+                    ? col[(Math.random() * col.length) | 0]
+                    : col,
                   s: size * R(1.2, 0.8),
                   k: R(13, 5),
                   ph: R(TAU),
@@ -484,14 +496,12 @@
               }
           };
           const S1 = (z, b = 900) => (x.font = `${b} ${z}px ${SERIF}`);
-          layer(PAPER, 4, 1.2, 0.62, 0, () => x.fillRect(0, 14, w, h - 14));
+          layer(PAPER, 4, 1.1, 0.38, 0, () => x.fillRect(0, 14, w, h - 14));
           layer(GOLD, 2, 1.3, 0.6, 0, () => {
             x.lineWidth = 3;
             x.strokeRect(1, 14, w - 2, h - 15);
           });
-          layer("#c9251a", 3, 1.9, 0.85, 1, () =>
-            x.fillRect(-6, -32, w + 12, 32),
-          );
+          layer(GLIT, 2.6, 1.5, 0.6, 1, () => x.fillRect(-6, -32, w + 12, 32));
           layer(GOLD, 2, 1.5, 0.8, 1, () => {
             x.fillRect(-6, 2, w + 12, 3);
             for (const k of [0.12, 0.88]) {
@@ -517,11 +527,11 @@
           pin("#e3202a", 1.4, 1.7, 0, 0, 13.5);
           pin("#ff5a55", 1.4, 1.5, -2.5, -3, 8);
           pin("#ffe3dc", 1.2, 1.3, -4.5, -5, 3);
-          layer(RED, 2.4, 1.9, 0.9, 0, () => {
+          layer(PINK, 1.6, 1.7, 0.96, 0, () => {
             S1(h * 0.34);
             x.fillText("31", w / 2, h * 0.32);
           });
-          layer(RED, 1.2, 0.95, 0.8, 0, () => {
+          layer(CORAL, 1, 1.05, 0.96, 0, () => {
             S1(h * 0.062);
             x.textAlign = "left";
             x.fillText("2026年", w * 0.08, h * 0.095);
@@ -535,7 +545,7 @@
             S1(h * 0.06);
             x.fillText("宜 · 撕掉", w / 2, h * 0.62);
           });
-          layer(CREAM, 1.7, 1.5, 0.9, 0, () => {
+          layer(CREAM, 1.3, 1.45, 0.96, 0, () => {
             x.translate(w / 2, h * 0.8);
             x.rotate(-0.035);
             fit(x, worry, `$px ${BRUSH}`, w * 0.84, h * 0.22);
@@ -557,7 +567,341 @@
               p.k *= 0.45;
             }
           });
-          dots = out;
+          dots = out.sort(
+            (a, b) => a.fixed - b.fixed || (a.c < b.c ? -1 : a.c > b.c ? 1 : 0),
+          );
+          paintGlow();
+        }
+        /* ---------- 日历这一幕：紫色夜空、烟花、金色喷花、彩带、霓虹边框 ---------- */
+        let sheetA = 0,
+          partyA = 0,
+          partyT = 0.2,
+          sideP = -1,
+          jets = [],
+          strips = [];
+        const partyBg = document.createElement("canvas"),
+          glowTxt = document.createElement("canvas");
+        // 设备带不动时自动减量：连续一段时间低于约 30 帧就少放一点
+        let prevTs = 0,
+          slow = 0,
+          lite = false;
+        function paintParty() {
+          const c = partyBg,
+            w = (c.width = Math.ceil(W / 2)),
+            h = (c.height = Math.ceil(H / 2)),
+            x = c.getContext("2d");
+          const g = x.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, "#080a28");
+          g.addColorStop(0.42, "#170f45");
+          g.addColorStop(0.72, "#3c1862");
+          g.addColorStop(0.9, "#7a2b72");
+          g.addColorStop(1, "#a8506a");
+          x.fillStyle = g;
+          x.fillRect(0, 0, w, h);
+          const blob = (u, v, z, col, a) => {
+            x.globalAlpha = a;
+            x.drawImage(
+              halo(col),
+              u * w - z * w,
+              v * h - z * w,
+              z * 2 * w,
+              z * 2 * w,
+            );
+          };
+          x.globalCompositeOperation = "lighter";
+          blob(0.14, 0.28, 0.34, "#d92e8a", 0.3);
+          blob(0.86, 0.28, 0.34, "#2f64dc", 0.34);
+          blob(0.5, 1.02, 0.5, "#ff8a3c", 0.3);
+          blob(0.2, 1, 0.32, "#ff4f9a", 0.26);
+          blob(0.82, 1, 0.32, "#ff9a4a", 0.26);
+          const m = Math.max(1, W / 700); // 底部一片虚化的灯光
+          for (let i = 0; i < 110 * m; i++) {
+            const v = 1 - Math.random() ** 1.5 * 0.13,
+              z = R(6, 1.4);
+            x.globalAlpha = R(0.34, 0.08);
+            x.fillStyle = [
+              "#ffcf7a",
+              "#ff9a5a",
+              "#ff7ab8",
+              "#ffe6b8",
+              "#c98bff",
+            ][(Math.random() * 5) | 0];
+            x.beginPath();
+            x.arc(R(w), v * h, z, 0, TAU);
+            x.fill();
+          }
+          const SC = [
+            "#ff4f9a",
+            "#ffcf4a",
+            "#4aa8ff",
+            "#ff7a3c",
+            "#a86bff",
+            "#4fe0c0",
+            "#ff5a5a",
+          ];
+          strips = [];
+          for (let i = 0, n = W < 600 ? 34 : 80; i < n; i++)
+            strips.push({
+              x: R(W),
+              y: R(H),
+              w: R(9, 4),
+              h: R(4.5, 2.5),
+              v: R(75, 32),
+              sp: R(6, 2),
+              r: R(TAU),
+              vr: R(2, -2),
+              ph: R(TAU),
+              c: SC[(Math.random() * 7) | 0],
+              a: R(0.95, 0.55),
+              long: i % 11 === 0,
+            });
+        }
+        // 字的霓虹光晕，先画好一张，撕的时候淡掉
+        function paintGlow() {
+          const { w, h } = cal,
+            c = glowTxt,
+            q = 1.5,
+            pad = 40;
+          c.width = (w + pad * 2) * q;
+          c.height = (h + pad * 2) * q;
+          const x = c.getContext("2d");
+          x.scale(q, q);
+          x.translate(pad, pad);
+          x.textAlign = "center";
+          x.textBaseline = "middle";
+          const t = (s, u, v, z, col, b, al = "center") => {
+            x.font = `900 ${z}px ${SERIF}`;
+            x.textAlign = al;
+            x.fillStyle = col;
+            x.shadowColor = col;
+            x.shadowBlur = b * q;
+            x.globalAlpha = 0.55;
+            x.fillText(s, u, v);
+          };
+          for (const b of [34, 14])
+            t("31", w / 2, h * 0.32, h * 0.34, "#ff2fb4", b);
+          t("2026年", w * 0.08, h * 0.095, h * 0.062, "#ff5a3c", 12, "left");
+          t("12月", w * 0.92, h * 0.095, h * 0.062, "#ff5a3c", 12, "right");
+          t("星期四", w / 2, h * 0.505, h * 0.06, "#ff5a3c", 12);
+          t("宜 · 撕掉", w / 2, h * 0.62, h * 0.06, "#ff5a3c", 12);
+        }
+        function party(dt, on, al = 1) {
+          partyA += Math.max(
+            -dt * 2,
+            Math.min(dt * 1.3, (on || mode === "scatter" ? 1 : 0) - partyA),
+          );
+          if (partyA <= 0.01 || al <= 0) return;
+          const now = last / 1000;
+          C.globalAlpha = partyA * al;
+          C.drawImage(partyBg, 0, 0, W, H);
+          C.globalAlpha = 1;
+          if (calm) return;
+          if (on && mode === "tear" && (partyT -= dt) < 0) {
+            // 左粉右蓝，轮流放
+            partyT = R(1.15, 0.65);
+            sideP = -sideP;
+            const sm = W < 700,
+              u = sm
+                ? R(0.4, 0.2)
+                : Math.min(0.42, (cal.w / 2 + (W - cal.w) * R(0.32, 0.2)) / W);
+            launch(
+              W * (0.5 + sideP * u),
+              H * (sm ? R(0.42, 0.07) : R(0.42, 0.17)),
+              sm ? R(0.3, 0.2) : R(0.36, 0.24),
+            );
+            Object.assign(rockets.at(-1), { two: sideP < 0 ? [0, 2] : [4, 2] });
+            if (Math.random() < 0.5) {
+              launch(W * R(0.95, 0.05), H * R(0.72, 0.5), R(0.1, 0.06));
+              rockets.at(-1).two = [
+                [0, 6, 2, 4, 1][(Math.random() * 5) | 0],
+                2,
+              ];
+            }
+          }
+          drawShells(dt, C);
+          C.globalCompositeOperation = "lighter";
+          // 两束金色喷花
+          if (on && al === 1)
+            for (const s of [-1, 1])
+              for (
+                let n =
+                  (W < 600 ? 170 : 330) * (lite ? 0.4 : 1) * dt + Math.random();
+                n >= 1;
+                n--
+              ) {
+                const a = -Math.PI / 2 + s * (0.26 + R(0.27, -0.27)),
+                  v = H * R(1.02, 0.3);
+                jets.push({
+                  x: W / 2 + s * (cal.w * 0.5 + (W < 700 ? -26 : 14)),
+                  y: H + 4,
+                  vx: Math.cos(a) * v,
+                  vy: Math.sin(a) * v,
+                  t: 0,
+                  L: R(1.25, 0.5),
+                  k: Math.random() < 0.3 ? 1 : 0,
+                });
+              }
+          C.lineCap = "round";
+          for (const k of [0, 1]) {
+            C.strokeStyle = k ? "#fff3cf" : "#ffb14a";
+            C.lineWidth = k ? 1.8 : 1.4;
+            for (const b of [1, 0.45]) {
+              C.globalAlpha = b * 0.85 * al;
+              C.beginPath();
+              for (const j of jets)
+                if (j.k === k && j.t / j.L < 0.55 === (b === 1)) {
+                  C.moveTo(j.x, j.y);
+                  C.lineTo(j.x - j.vx * 0.04, j.y - j.vy * 0.04);
+                }
+              C.stroke();
+            }
+          }
+          jets = jets.filter((j) => {
+            j.t += dt;
+            j.vx *= 1 - dt * 1.1;
+            j.vy += (H * 0.62 - j.vy * 1.1) * dt;
+            j.x += j.vx * dt;
+            j.y += j.vy * dt;
+            return j.t < j.L;
+          });
+          for (const s of [-1, 1]) {
+            const z = H * 0.13,
+              X = W / 2 + s * (cal.w * 0.5 + (W < 700 ? -26 : 14));
+            C.globalAlpha = partyA * al * 0.5;
+            C.drawImage(halo("#ffb14a"), X - z, H - z, z * 2, z * 2);
+          }
+          C.globalCompositeOperation = "source-over";
+          for (let si = 0; si < strips.length; si += lite ? 2 : 1) {
+            const p = strips[si]; // 彩纸和彩带
+            p.y += p.v * dt;
+            p.r += p.vr * dt;
+            if (p.y > H + 30) {
+              p.y = -30;
+              p.x = R(W);
+            }
+            const x = p.x + Math.sin(now * 0.9 + p.ph) * 18,
+              f = Math.cos(now * p.sp + p.ph);
+            C.globalAlpha = p.a * partyA * al * (0.55 + 0.45 * Math.abs(f));
+            C.save();
+            C.translate(x, p.y);
+            C.rotate(p.r);
+            if (p.long) {
+              C.strokeStyle = p.c;
+              C.lineWidth = 4;
+              C.beginPath();
+              for (let i = 0; i <= 14; i++)
+                C.lineTo(i * 3.4 - 24, Math.sin(i * 0.75 + now * 2 + p.ph) * 6);
+              C.stroke();
+            } else {
+              C.scale(1, f);
+              C.fillStyle = p.c;
+              C.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            }
+            C.restore();
+          }
+          C.globalAlpha = 1;
+        }
+        function drawSheet(target, rate, dt) {
+          sheetA += Math.max(-rate * dt, Math.min(rate * dt, target - sheetA));
+          if (sheetA <= 0.01) return;
+          const { x, y, w, h } = cal,
+            q = Math.min(1, (d / (h * 0.55)) ** 0.8),
+            N = 48,
+            now = last / 1000,
+            dy = (f) => {
+              const u = side > 0 ? 1 - f : f,
+                t = u < q ? q - u : 0;
+              return t ** 1.6 * d;
+            };
+          const edge = () => {
+            C.beginPath();
+            for (let i = 0; i <= N; i++)
+              C.lineTo(x + (w * i) / N, y + 14 + dy(i / N));
+            for (let i = N; i >= 0; i--)
+              C.lineTo(x + (w * i) / N, y + h + dy(i / N));
+            C.closePath();
+          };
+          const g = C.createLinearGradient(x, y, x, y + h);
+          g.addColorStop(0, "#1c0d38e0");
+          g.addColorStop(0.6, "#2a1148d9");
+          g.addColorStop(1, "#5a2166d0");
+          C.globalAlpha = sheetA;
+          C.fillStyle = g;
+          edge();
+          C.fill();
+          const b = C.createLinearGradient(0, y - 32, 0, y + 2);
+          b.addColorStop(0, "#c22431");
+          b.addColorStop(1, "#7c1022");
+          C.fillStyle = b;
+          C.fillRect(x - 6, y - 32, w + 12, 34);
+          C.globalCompositeOperation = "lighter";
+          C.lineJoin = "round";
+          const pul = 0.88 + 0.12 * Math.sin(now * 3.2);
+          for (const [lw, a, c] of [
+            [22, 0.1, "#ff4f7a"],
+            [12, 0.2, "#ff6a5a"],
+            [6, 0.5, "#ff9a5a"],
+            [2.4, 1, "#ffeec0"],
+          ]) {
+            C.lineWidth = lw;
+            C.strokeStyle = c;
+            C.globalAlpha = sheetA * a * pul;
+            edge();
+            C.stroke();
+            C.globalAlpha *= 0.55;
+            C.strokeRect(x - 6, y - 32, w + 12, 34);
+          }
+          C.globalAlpha = sheetA * Math.max(0, 1 - q * 2.2) * pul;
+          if (C.globalAlpha > 0)
+            C.drawImage(glowTxt, x - 40, y - 40, w + 80, h + 80);
+          // 边框上的火花
+          const S1 = [
+            [0, 0, 1.5],
+            [1, 0, 1.5],
+            [0, 1, 1.7],
+            [1, 1, 1.7],
+            [0, 0.18, 0.8],
+            [0, 0.45, 1],
+            [0, 0.72, 0.8],
+            [1, 0.12, 0.8],
+            [1, 0.38, 1],
+            [1, 0.62, 0.8],
+            [1, 0.84, 0.9],
+            [0.14, 1, 0.9],
+            [0.32, 1, 0.8],
+            [0.5, 1, 1.2],
+            [0.68, 1, 0.8],
+            [0.86, 1, 0.9],
+            [0.3, 0, 0.8],
+            [0.7, 0, 0.8],
+          ];
+          S1.forEach(([u, v, z], i) => {
+            const tw =
+                0.45 +
+                0.55 *
+                  Math.abs(Math.sin(now * (1.6 + (i % 4) * 0.5) + i * 1.7)),
+              X = x + w * u,
+              Y = y + 14 + (h - 14) * v + dy(u),
+              r = (W < 600 ? 15 : 19) * z * (0.7 + 0.5 * tw);
+            C.globalAlpha = sheetA * tw;
+            C.drawImage(halo("#ffb86a"), X - r, Y - r, r * 2, r * 2);
+            C.save();
+            C.translate(X, Y);
+            C.rotate(i * 0.4);
+            C.drawImage(
+              SPR.star[i % 2],
+              -r * 1.15,
+              -r * 1.15,
+              r * 2.3,
+              r * 2.3,
+            );
+            C.rotate(TAU / 8);
+            C.globalAlpha *= 0.6;
+            C.drawImage(SPR.star[0], -r * 0.75, -r * 0.75, r * 1.5, r * 1.5);
+            C.restore();
+          });
+          C.globalCompositeOperation = "source-over";
+          C.globalAlpha = 1;
         }
         function drawCal(dt) {
           const now = last / 1000,
@@ -570,6 +914,8 @@
           C.globalAlpha = go ? Math.max(0, 1 - gone / 0.9) : 1;
           duskOn();
           C.globalAlpha = 1;
+          party(dt, !go, go ? Math.max(0, 1 - gone / 1.5) : 1);
+          drawSheet(go ? 0 : 1, go ? 4 : 1.3, dt);
           let col = "";
           for (const p of dots) {
             if (p.dead) continue;
@@ -586,12 +932,9 @@
               const T = p.to,
                 m = Math.min(1, Math.max(0, (gone - 0.1 - p.dl) / 1.15)),
                 k = m * m * (3 - 2 * m);
-              if (gone > 0.2) {
+              if (gone > 0.2 && T) {
                 let X, Y;
-                if (!T) {
-                  X = W / 2;
-                  Y = o.y;
-                } else if (T.kind === "disc") {
+                if (T.kind === "disc") {
                   const an = T.ph + (now * 0.35) / (0.4 + T.q);
                   X = W / 2 + Math.cos(an) * T.q * o.rx;
                   Y = o.y + Math.sin(an) * T.q * o.ry + T.j;
@@ -611,7 +954,7 @@
                     ? 0.3 - 0.3 * Math.sin(now * 3 + T.ph * 3)
                     : 0.25) *
                     k
-                : Math.max(0, 1 - gone / 1.1);
+                : Math.max(0, 1 - gone / 0.75);
               if (col !== cc) C.fillStyle = col = cc;
               C.fillRect(p.x, p.y, z, z);
               continue;
@@ -902,9 +1245,9 @@
                 l = sm(e) * side * (0.35 + n * 1.15),
                 c = (j * w + i) * 4,
                 z = Math.random() * 2 - 1;
-              d.data[c] = 9 + 56 * l + z;
-              d.data[c + 1] = 5 + 7 * l + z;
-              d.data[c + 2] = 6 + 11 * l + z;
+              d.data[c] = 30 + 52 * l + z;
+              d.data[c + 1] = 7 + 8 * l + z;
+              d.data[c + 2] = 10 + 10 * l + z;
               d.data[c + 3] = 255;
             }
           y.putImageData(d, 0, 0);
@@ -1046,14 +1389,35 @@
             al: 1,
           });
         }
-        function burst(x, y, size) {
+        function burst(x, y, size, two) {
+          if (two) {
+            const q = Math.min(W, H) * size * (W < 600 ? 1.25 : 1),
+              m = (size < 0.12 ? 0.35 : W < 600 ? 0.7 : 1) * (lite ? 0.55 : 1); // 日历这一幕：主色加金丝
+            ball(x, y, q, (150 * m) | 0, HUES[two[0]], {
+              L: 2.5,
+              g: 42,
+              tail: 0.5,
+              tw: 1,
+              w: 1.6,
+            });
+            if (m > 0.4)
+              ball(x, y, q * 0.8, (60 * m) | 0, HUES[two[1]], {
+                L: 2.3,
+                g: 42,
+                tail: 0.55,
+                tw: 1,
+                w: 1.4,
+              });
+            boom(x, size < 0.12 ? 0.12 : 0.42, size > 0.12);
+            return;
+          }
           const rad = Math.min(W, H) * size * (W < 600 ? 1.25 : 1),
             c = HUES[[0, 6, 4, 2, 5, 1, 3][hue % 7]],
             c2 = HUES[[6, 0, 5, 1, 4, 2, 4][hue % 7]],
             m = W < 600 ? 0.75 : 1,
             k = Math.random();
           hue++;
-          if (k < (show.step < 2 ? 0.5 : 0.22))
+          if (k < (show && show.step < 2 ? 0.5 : 0.22))
             heartShell(x, y, rad * 0.95, Math.random() < 0.6 ? HUES[0] : c);
           else if (k < 0.5)
             ball(x, y, rad, (190 * m) | 0, c, { tw: 1, g: 48 }); // 牡丹
@@ -1076,8 +1440,8 @@
             k >= 0.75 || Math.random() < 0.5,
           );
         }
-        function drawShells(dt) {
-          S.clearRect(0, 0, W, H);
+        function drawShells(dt, S = SKY) {
+          if (S === SKY) S.clearRect(0, 0, W, H);
           S.globalCompositeOperation = "lighter";
           S.lineCap = "round";
           glows = glows.filter((g) => {
@@ -1108,7 +1472,7 @@
               S.stroke();
             }
             if (r.t >= 1) {
-              burst(r.x, r.y, r.size);
+              burst(r.x, r.y, r.size, r.two);
               return false;
             }
             return true;
@@ -1418,9 +1782,6 @@
           shut(false);
           $("hint").textContent = "";
           F.clearRect(0, 0, W, H);
-          rockets = [];
-          shells = [];
-          glows = [];
           water = 0;
           words = [];
           if (calm) {
@@ -2480,6 +2841,8 @@
             C.drawImage(halo("#ffd8ec"), W / 2 - z, H * 0.5 - z, z * 2, z * 2);
             C.globalCompositeOperation = "source-over";
           }
+          party(dt, boomT > 0.7);
+          drawSheet(boomT > 1.55 ? 1 : 0, 2, dt);
           C.globalAlpha = 1;
           let c = "";
           const fly = (p) => {
@@ -2542,6 +2905,9 @@
         function frame(ts) {
           const dt = Math.min(0.034, (ts - last) / 1000 || 0.016);
           last = ts;
+          slow += ((ts - prevTs) / 1000 - slow) * 0.03;
+          prevTs = ts;
+          if (slow > 0.034 && ts > 4000) lite = true;
           drawAir(dt);
           if (mode === "intro") drawForest(dt);
           else if (mode === "boom") drawBoom(dt);
@@ -2563,6 +2929,11 @@
         function reset(intro) {
           $("night").classList.remove("on");
           embers = [];
+          sheetA = 0;
+          rockets = [];
+          shells = [];
+          glows = [];
+          jets = [];
           d = 0;
           auto = false;
           drag = null;
